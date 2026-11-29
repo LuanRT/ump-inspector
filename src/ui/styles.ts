@@ -111,48 +111,46 @@ const BASE_CSS = `
 .ump-toggle {
   position: fixed;
   bottom: 80px;
-  right: 20px;
+  right: 0;
   z-index: 99998;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 8px;
-  background: var(--ump-toggle-bg);
+  width: 18px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.1);
   border: 1px solid var(--ump-border-1);
-  border-radius: 12px;
+  border-right: 0;
+  border-radius: 3px 0 0 3px;
   cursor: pointer;
   color: var(--ump-text-0);
-  font-size: 12px;
-  font-weight: 700;
-  /* too ugly? maybe i should experiment with it later: box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35); */
   transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
   pointer-events: auto;
   user-select: none;
-  letter-spacing: 0.03em;
+}
+
+.ump-toggle svg {
+  width: 16px;
+  height: 16px;
 }
 
 .ump-toggle:hover {
-  background: var(--ump-toggle-bg-hover);
-  border-color: rgba(88, 184, 255, 0.45);
-  box-shadow: var(--ump-toggle-shadow-hover);
-  transform: translateY(-1px);
-}
-
-.ump-toggle-label {
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .ump-toggle-badge {
+  position: absolute;
+  top: -6px;
+  left: -6px;
   background: var(--ump-danger);
   color: #fff;
   border-radius: 10px;
-  padding: 1px 6px;
-  font-size: 10px;
+  padding: 1px 4px;
+  font-size: 9px;
   font-weight: 700;
-  min-width: 18px;
+  min-width: 15px;
   text-align: center;
-  line-height: 16px;
+  line-height: 14px;
   letter-spacing: 0;
 }
 
@@ -196,7 +194,6 @@ const BASE_CSS = `
 
 @media (max-width: 768px) {
   .ump-toggle {
-    right: 12px;
     bottom: 70px;
   }
 
@@ -352,14 +349,23 @@ const TRACE_LIST_CSS = `
 }
 
 .ump-trace-error-badge {
-  background: rgba(220, 53, 69, 0.85);
-  color: #fff;
+  background: var(--ump-danger-soft);
+  color: var(--ump-danger);
+  border: 1px solid var(--ump-danger-border-soft);
   border-radius: 4px;
   padding: 1px 6px;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
+}
+
+.ump-trace-aborted-badge {
+  background: var(--ump-surface-subtle);
+  color: var(--ump-text-2);
+  border: 1px solid var(--ump-border-0);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .ump-trace-meta {
@@ -964,12 +970,16 @@ const LIGHT_THEME_CSS = `
     color: #4e627c;
   }
 
-  .ump-trace-error-badge {
-    background: rgba(204, 50, 71, 0.9);
+  .ump-pre {
+    background: #f3f6fa;
+    color: #263445;
   }
 
-  .ump-pre {
-    color: #1f2d3d;
+  .ump-pre,
+  .ump-pre code,
+  .ump-pre .token {
+    text-shadow: none;
+    font-family: var(--ump-font-mono);
   }
 
   .ump-part-type-header {
