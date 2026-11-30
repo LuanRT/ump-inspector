@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/LuanRT/ump-inspector/compare/ump-inspector-v2.2.0...ump-inspector-v2.3.0) (2026-11-30)
+
+
+### Features
+
+* Detect partial (aborted) res, migrate to GoogleVideo V5, improve script injection ([#29](https://github.com/LuanRT/ump-inspector/issues/29)) ([43207f8](https://github.com/LuanRT/ump-inspector/commit/43207f80fc9f2784fb04c49dcb811176090c6327))
+
 ## [2.2.0](https://github.com/LuanRT/ump-inspector/compare/ump-inspector-v2.1.0...ump-inspector-v2.2.0) (2026-08-03)
 
 
