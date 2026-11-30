@@ -202,6 +202,7 @@ function buildSkeleton(): HTMLElement {
     </button>
 
     <div class="ump-panel" id="ump-panel" role="complementary" aria-label="UMP INSPECTOR">
+      <div class="ump-panel-resize" role="separator" aria-orientation="vertical" aria-label="Resize inspector panel" tabindex="0"></div>
       <div class="ump-header">
         <span class="ump-header-title">UMP INSPECTOR</span>
         <div class="ump-header-actions">
@@ -225,6 +226,7 @@ function buildSkeleton(): HTMLElement {
       <div class="ump-trace-list" id="ump-trace-list" role="list"></div>
 
       <div class="ump-detail" id="ump-detail">
+        <div class="ump-detail-resize" role="separator" aria-orientation="horizontal" aria-label="Resize detail pane" tabindex="0"></div>
         <div class="ump-detail-header">
           <span class="ump-detail-title" id="ump-detail-title"></span>
           <button class="ump-btn detail-header" id="ump-btn-detail-export" title="Export selected trace as JSON">${EXPORT_ICON}</button>
@@ -635,6 +637,96 @@ function hidePanel(): void {
   panelEl?.classList.remove('visible');
   panelVisible = false;
 }
+
+function setupPanelResizing(root: ShadowRoot): void {
+  const panelResizeEl = root.querySelector<HTMLElement>('.ump-panel-resize');
+  const detailResizeEl = root.querySelector<HTMLElement>('.ump-detail-resize');
+  const detailEl = root.getElementById('ump-detail');
+  if (!panelResizeEl || !detailResizeEl || !panelEl || !detailEl) return;
+
+  const setPanelWidth = (width: number): void => {
+    const minWidth = Math.min(280, window.innerWidth);
+    const maxWidth = Math.max(minWidth, Math.min(800, window.innerWidth));
+    const clampedWidth = Math.min(maxWidth, Math.max(minWidth, width));
+    panelEl!.style.width = `${clampedWidth}px`;
+    panelResizeEl.setAttribute('aria-valuemin', `${minWidth}`);
+    panelResizeEl.setAttribute('aria-valuemax', `${maxWidth}`);
+    panelResizeEl.setAttribute('aria-valuenow', `${Math.round(clampedWidth)}`);
+  };
+
+  const setDetailHeight = (height: number): void => {
+    const minHeight = 120;
+    const maxHeight = Math.max(minHeight, panelEl!.clientHeight - 100);
+    const clampedHeight = Math.min(maxHeight, Math.max(minHeight, height));
+    detailEl.style.height = `${clampedHeight}px`;
+    detailResizeEl.setAttribute('aria-valuemin', `${minHeight}`);
+    detailResizeEl.setAttribute('aria-valuemax', `${maxHeight}`);
+    detailResizeEl.setAttribute('aria-valuenow', `${Math.round(clampedHeight)}`);
+  };
+
+  panelResizeEl.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = panelEl!.getBoundingClientRect().width;
+    panelResizeEl.setPointerCapture(event.pointerId);
+
+    const onMove = (moveEvent: PointerEvent): void => {
+      setPanelWidth(startWidth + startX - moveEvent.clientX);
+    };
+    const onEnd = (endEvent: PointerEvent): void => {
+      panelResizeEl.releasePointerCapture(endEvent.pointerId);
+      panelResizeEl.removeEventListener('pointermove', onMove);
+      panelResizeEl.removeEventListener('pointerup', onEnd);
+      panelResizeEl.removeEventListener('pointercancel', onEnd);
+    };
+
+    panelResizeEl.addEventListener('pointermove', onMove);
+    panelResizeEl.addEventListener('pointerup', onEnd);
+    panelResizeEl.addEventListener('pointercancel', onEnd);
+  });
+
+  detailResizeEl.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    const startY = event.clientY;
+    const startHeight = detailEl.getBoundingClientRect().height;
+    detailResizeEl.setPointerCapture(event.pointerId);
+
+    const onMove = (moveEvent: PointerEvent): void => {
+      setDetailHeight(startHeight + startY - moveEvent.clientY);
+    };
+    const onEnd = (endEvent: PointerEvent): void => {
+      detailResizeEl.releasePointerCapture(endEvent.pointerId);
+      detailResizeEl.removeEventListener('pointermove', onMove);
+      detailResizeEl.removeEventListener('pointerup', onEnd);
+      detailResizeEl.removeEventListener('pointercancel', onEnd);
+    };
+
+    detailResizeEl.addEventListener('pointermove', onMove);
+    detailResizeEl.addEventListener('pointerup', onEnd);
+    detailResizeEl.addEventListener('pointercancel', onEnd);
+  });
+
+  panelResizeEl.addEventListener('keydown', (event) => {
+    const width = panelEl!.getBoundingClientRect().width;
+    if (event.key === 'ArrowLeft') setPanelWidth(width + 16);
+    else if (event.key === 'ArrowRight') setPanelWidth(width - 16);
+    else return;
+    event.preventDefault();
+  });
+
+  detailResizeEl.addEventListener('keydown', (event) => {
+    const height = detailEl.getBoundingClientRect().height;
+    if (event.key === 'ArrowUp') setDetailHeight(height + 16);
+    else if (event.key === 'ArrowDown') setDetailHeight(height - 16);
+    else return;
+    event.preventDefault();
+  });
+
+  setPanelWidth(panelEl.getBoundingClientRect().width);
+  setDetailHeight(detailEl.getBoundingClientRect().height);
+}
 //#endregion
 
 //#region Public API
@@ -724,6 +816,7 @@ export function mountPanel(): void {
   onStoreChange();
 
   document.body.appendChild(hostEl);
+  setupPanelResizing(shadowRoot);
 }
 
 export function unmountPanel(): void {

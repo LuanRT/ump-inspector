@@ -19,7 +19,7 @@ const BASE_CSS = `
   --ump-text-3: #7a8497;
   --ump-accent: #58b8ff;
   --ump-accent-soft: rgba(88, 184, 255, 0.14);
-  --ump-danger: #ff5d72;
+  --ump-danger: rgba(255, 93, 115, 0.8);
   --ump-border-soft: rgba(255, 255, 255, 0.06);
   --ump-border-0: rgba(255, 255, 255, 0.08);
   --ump-border-1: rgba(255, 255, 255, 0.12);
@@ -84,6 +84,7 @@ const BASE_CSS = `
   top: 0;
   right: 0;
   width: clamp(360px, 36vw, 520px);
+  min-width: min(360px, 100vw);
   max-width: 100vw;
   height: 100dvh;
   background:
@@ -103,6 +104,40 @@ const BASE_CSS = `
   pointer-events: auto;
 }
 
+.ump-panel-resize {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.ump-panel-resize::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--ump-accent);
+  content: '';
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.ump-panel-resize:hover::after,
+.ump-panel-resize:focus-visible::after {
+  opacity: 0.7;
+}
+
+.ump-panel-resize:focus-visible,
+.ump-detail-resize:focus-visible {
+  outline: 2px solid var(--ump-accent);
+  outline-offset: -2px;
+}
+
 .ump-panel.visible {
   transform: translateX(0);
   box-shadow: var(--ump-panel-shadow);
@@ -113,8 +148,7 @@ const BASE_CSS = `
   bottom: 80px;
   right: 0;
   z-index: 99998;
-  width: 18px;
-  height: 58px;
+  height: 50px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -198,7 +232,7 @@ const BASE_CSS = `
   }
 
   .ump-panel {
-    width: 100%;
+    width: 100% !important;
   }
 }
 `;
@@ -410,6 +444,29 @@ const DETAIL_PANE_CSS = `
   flex-direction: column;
   overflow: hidden;
   flex-shrink: 0;
+}
+
+.ump-detail-resize {
+  position: relative;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.ump-detail-resize::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--ump-accent);
+  content: '';
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.ump-detail-resize:hover::after,
+.ump-detail-resize:focus-visible::after {
+  opacity: 0.7;
 }
 
 .ump-detail-header {
