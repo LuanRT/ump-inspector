@@ -12,7 +12,9 @@ const DEFAULT_COMMAND_TIMEOUT_MS = 5000;
 const COMMAND_HAS_PAYLOAD: { [K in Command]: CommandPayload<K> extends undefined ? false : true } = {
   'webpo-client-presence': false,
   'mint-webpo': true,
-  'ump-trace': true
+  'ump-trace': true,
+  'set-enabled': true,
+  'get-enabled': false,
 };
 
 function createCommandId(): string {
