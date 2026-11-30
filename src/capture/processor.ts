@@ -1,11 +1,10 @@
 import { CompositeBuffer, UmpReader } from 'googlevideo/ump';
-import { u8ToBase64 } from 'googlevideo/utils';
-import type { Part } from 'googlevideo/shared-types';
+import { concatenateChunks, u8ToBase64 } from 'googlevideo/utils';
 
 import {
   FormatInitializationMetadata,
   FormatSelectionConfig,
-  LiveMetadata,
+  SabrLiveMetadata,
   MediaHeader,
   NextRequestPolicy,
   OnesieHeader,
@@ -22,42 +21,44 @@ import {
   SnackbarMessage,
   StreamProtectionStatus,
   UMPPartId,
-  VideoPlaybackAbrRequest
+  VideoPlaybackAbrRequest,
+  CuepointList
 } from 'googlevideo/protos';
 
 import type { UmpTracePart, Segment } from '../types';
 import { sendCommand } from '../bridge';
 import { sanitizeJson } from '../helpers';
 
-type UmpPartHandler = (part: Part) => unknown;
+type UmpPartHandler = (data: CompositeBuffer) => unknown;
 
 const umpPartHandlers = new Map<UMPPartId, UmpPartHandler>([
-  [UMPPartId.FORMAT_INITIALIZATION_METADATA, (part: Part) => FormatInitializationMetadata.decode(part.data.chunks[0])],
-  [UMPPartId.NEXT_REQUEST_POLICY, (part: Part) => NextRequestPolicy.decode(part.data.chunks[0])],
-  [UMPPartId.SABR_ERROR, (part: Part) => SabrError.decode(part.data.chunks[0])],
-  [UMPPartId.SABR_REDIRECT, (part: Part) => SabrRedirect.decode(part.data.chunks[0])],
-  [UMPPartId.SABR_SEEK, (part: Part) => SabrSeek.decode(part.data.chunks[0])],
-  [UMPPartId.SABR_CONTEXT_UPDATE, (part: Part) => SabrContextUpdate.decode(part.data.chunks[0])],
-  [UMPPartId.SABR_CONTEXT_SENDING_POLICY, (part: Part) => SabrContextSendingPolicy.decode(part.data.chunks[0])],
-  [UMPPartId.STREAM_PROTECTION_STATUS, (part: Part) => StreamProtectionStatus.decode(part.data.chunks[0])],
-  [UMPPartId.RELOAD_PLAYER_RESPONSE, (part: Part) => ReloadPlaybackContext.decode(part.data.chunks[0])],
-  [UMPPartId.MEDIA_HEADER, (part: Part) => MediaHeader.decode(part.data.chunks[0])],
-  [UMPPartId.MEDIA, (part: Part) => ({ headerId: part.data.getUint8(0), size: part.data.getLength() })],
-  [UMPPartId.MEDIA_END, (part: Part) => ({ headerId: part.data.getUint8(0) })],
-  [UMPPartId.PLAYBACK_START_POLICY, (part: Part) => PlaybackStartPolicy.decode(part.data.chunks[0])],
-  [UMPPartId.REQUEST_CANCELLATION_POLICY, (part: Part) => RequestCancellationPolicy.decode(part.data.chunks[0])],
-  [UMPPartId.REQUEST_IDENTIFIER, (part: Part) => RequestIdentifier.decode(part.data.chunks[0])],
-  [UMPPartId.ONESIE_HEADER, (part: Part) => OnesieHeader.decode(part.data.chunks[0])],
-  [UMPPartId.ONESIE_DATA, (part: Part) => ({ size: part.data.getLength() })],
-  [UMPPartId.ONESIE_ENCRYPTED_MEDIA, (part: Part) => ({ size: part.data.getLength() })],
-  [UMPPartId.SNACKBAR_MESSAGE, (part: Part) => SnackbarMessage.decode(part.data.chunks[0])],
-  [UMPPartId.FORMAT_SELECTION_CONFIG, (part: Part) => FormatSelectionConfig.decode(part.data.chunks[0])],
-  [UMPPartId.LIVE_METADATA, (part: Part) => LiveMetadata.decode(part.data.chunks[0])]
+  [UMPPartId.FORMAT_INITIALIZATION_METADATA, (data) => FormatInitializationMetadata.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.NEXT_REQUEST_POLICY, (data) => NextRequestPolicy.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.SABR_ERROR, (data) => SabrError.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.SABR_REDIRECT, (data) => SabrRedirect.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.SABR_SEEK, (data) => SabrSeek.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.SABR_CONTEXT_UPDATE, (data) => SabrContextUpdate.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.SABR_CONTEXT_SENDING_POLICY, (data) => SabrContextSendingPolicy.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.STREAM_PROTECTION_STATUS, (data) => StreamProtectionStatus.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.RELOAD_PLAYER_RESPONSE, (data) => ReloadPlaybackContext.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.MEDIA_HEADER, (data) => MediaHeader.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.MEDIA, (data) => ({ headerId: data.getUint8(0), size: data.getLength() })],
+  [UMPPartId.MEDIA_END, (data) => ({ headerId: data.getUint8(0) })],
+  [UMPPartId.PLAYBACK_START_POLICY, (data) => PlaybackStartPolicy.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.REQUEST_CANCELLATION_POLICY, (data) => RequestCancellationPolicy.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.REQUEST_IDENTIFIER, (data) => RequestIdentifier.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.ONESIE_HEADER, (data) => OnesieHeader.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.ONESIE_DATA, (data) => ({ size: data.getLength() })],
+  [UMPPartId.ONESIE_ENCRYPTED_MEDIA, (data) => ({ size: data.getLength() })],
+  [UMPPartId.SNACKBAR_MESSAGE, (data) => SnackbarMessage.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.FORMAT_SELECTION_CONFIG, (data) => FormatSelectionConfig.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.LIVE_METADATA, (data) => SabrLiveMetadata.decode(concatenateChunks(data.chunks))],
+  [UMPPartId.CUEPOINT_LIST, (data) => CuepointList.decode(concatenateChunks(data.chunks))],
 ]);
 
 let traceCounter = 0;
 
-export async function processUmpResponse(url: string, requestBody: ArrayBuffer, responseBuffer: ArrayBuffer): Promise<void> {
+export async function processUmpResponse(url: string, requestBody: ArrayBuffer, responseBuffer: Uint8Array, aborted: boolean = false): Promise<void> {
   try {
     const requestURL = new URL(url);
     const isOnesie = requestURL.pathname === '/initplayback';
@@ -82,41 +83,43 @@ export async function processUmpResponse(url: string, requestBody: ArrayBuffer, 
     let totalMediaSize = 0;
 
     try {
-      const googUmp = new UmpReader(new CompositeBuffer([new Uint8Array(responseBuffer)]));
+      const reader = new UmpReader({
+        onPart(type, data) {
+          const partTypeName = UMPPartId[type] ?? `UNKNOWN_${type}`;
+          const handler = umpPartHandlers.get(type);
+          let decoded: unknown;
 
-      googUmp.read((part) => {
-        const partTypeName = UMPPartId[part.type] ?? `UNKNOWN_${part.type}`;
-        const handler = umpPartHandlers.get(part.type);
-        let data: unknown;
-
-        try {
-          data = handler
-            ? sanitizeJson(handler(part))
-            : (part.data.getLength() > 0 ? u8ToBase64(part.data.chunks[0]) : '');
-        } catch {
-          data = null;
-        }
-
-        if (partTypeName === 'MEDIA_HEADER' || partTypeName === 'MEDIA' || partTypeName === 'MEDIA_END') {
-          const dataRecord = data as Record<string, unknown>;
-          const headerId = typeof dataRecord?.headerId === 'number' ? dataRecord.headerId : 0;
-
-          if (!segmentMap.has(headerId)) {
-            segmentMap.set(headerId, { headerId, parts: [], totalSize: 0 });
+          try {
+            decoded = handler
+              ? sanitizeJson(handler(data))
+              : (data.getLength() > 0 ? u8ToBase64(concatenateChunks(data.chunks)) : '');
+          } catch {
+            decoded = null;
           }
 
-          const segment = segmentMap.get(headerId)!;
-          segment.parts.push({ type: partTypeName, data });
+          if (partTypeName === 'MEDIA_HEADER' || partTypeName === 'MEDIA' || partTypeName === 'MEDIA_END') {
+            const dataRecord = decoded as Record<string, unknown>;
+            const headerId = typeof dataRecord?.headerId === 'number' ? dataRecord.headerId : 0;
 
-          if (partTypeName === 'MEDIA') {
-            const size = typeof dataRecord?.size === 'number' ? dataRecord.size : 0;
-            segment.totalSize += size;
-            totalMediaSize += size;
+            if (!segmentMap.has(headerId)) {
+              segmentMap.set(headerId, { headerId, parts: [], totalSize: 0 });
+            }
+
+            const segment = segmentMap.get(headerId)!;
+            segment.parts.push({ type: partTypeName, data: dataRecord });
+
+            if (partTypeName === 'MEDIA') {
+              const size = typeof dataRecord?.size === 'number' ? dataRecord.size : 0;
+              segment.totalSize += size;
+              totalMediaSize += size;
+            }
+          } else {
+            parts.push({ type: partTypeName, data: decoded });
           }
-        } else {
-          parts.push({ type: partTypeName, data });
-        }
+        },
       });
+
+      await reader.feed(new Uint8Array(responseBuffer));
     } catch (e) {
       if (!parseError) parseError = String(e);
     }
@@ -131,6 +134,7 @@ export async function processUmpResponse(url: string, requestBody: ArrayBuffer, 
       parts,
       segments: Array.from(segmentMap.values()),
       totalMediaSize,
+      aborted,
       parseError
     });
 

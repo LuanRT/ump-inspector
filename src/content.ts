@@ -1,47 +1,36 @@
 import { store } from './state/store';
 import { loadExtensionSettings, subscribeExtensionSettings } from './state/extension-settings';
 import { mountPanel, unmountPanel } from './ui/panel';
-import { registerCommandHandlers } from './bridge';
+import { registerCommandHandlers, sendCommand } from './bridge';
 
-let scriptInjected = false;
-let traceListenerAttached = false;
 let panelObserver: MutationObserver | null = null;
 let extensionEnabled = true;
 
-function injectScript(): void {
-  if (scriptInjected) return;
+let resolveReady!: () => void;
+const settingsReady = new Promise<void>((r) => { resolveReady = r; });
 
-  try {
-    const script = document.createElement('script');
-    const runtime = (globalThis as typeof globalThis & { browser?: typeof chrome }).browser?.runtime ?? chrome.runtime;
-    script.src = runtime.getURL('dist/injected.bundle.js');
-    (document.head || document.documentElement).appendChild(script);
-    script.onload = () => script.remove();
-    scriptInjected = true;
-  } catch (e) {
-    console.error(
-      '%cump-inspector%c - failed to inject script into page.',
-      'background-color: #dc3545; color: white; padding: 2px 4px; border-radius: 3px; font-weight: bold;',
-      'background-color: transparent; color: inherit;',
-      e
-    );
+registerCommandHandlers('content', {
+  'ump-trace': (payload) => {
+    if (extensionEnabled) store.addTrace(payload);
+    return true;
+  },
+  'get-enabled': async () => {
+    await settingsReady;
+    return extensionEnabled;
   }
-}
+});
 
-/**
- * Listen for stuff from our injected script.
- */
-function listenForTraces(): void {
-  if (traceListenerAttached) return;
+function applyEnabledState(enabled: boolean): void {
+  extensionEnabled = enabled;
+  sendCommand('content', 'set-enabled', enabled).catch(() => { /* no-op */ });
 
-  registerCommandHandlers('content', {
-    'ump-trace': (payload) => {
-      store.addTrace(payload);
-      return true;
-    }
-  });
+  if (!extensionEnabled) {
+    store.clearTraces();
+    unmountPanel();
+    return;
+  }
 
-  traceListenerAttached = true;
+  ensurePanelMounted();
 }
 
 /**
@@ -76,23 +65,10 @@ function ensurePanelMounted(): void {
   watchForPanelRemoval();
 }
 
-function applyEnabledState(enabled: boolean): void {
-  extensionEnabled = enabled;
-
-  if (!extensionEnabled) {
-    store.clearTraces();
-    unmountPanel();
-    return;
-  }
-
-  injectScript();
-  listenForTraces();
-  ensurePanelMounted();
-}
-
 async function init(): Promise<void> {
   const settings = await loadExtensionSettings();
   applyEnabledState(settings.enabled);
+  resolveReady();
 
   subscribeExtensionSettings((nextSettings) => {
     store.setState({

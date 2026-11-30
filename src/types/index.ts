@@ -36,6 +36,7 @@ export interface UmpTrace {
   parts: UmpTracePart[];
   segments: Segment[];
   totalMediaSize: number;
+  aborted: boolean;
   parseError?: string;
 }
 
@@ -82,6 +83,8 @@ export interface WebPoClient {
 export type BridgeEndpoint = 'content' | 'injected';
 
 interface CommandMap {
+  'set-enabled': { request: boolean; response: boolean };
+  'get-enabled': { request: undefined; response: boolean };
   'webpo-client-presence': {
     request: undefined;
     response: boolean;
