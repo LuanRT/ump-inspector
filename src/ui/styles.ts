@@ -392,7 +392,7 @@ const TRACE_LIST_CSS = `
   font-weight: 700;
 }
 
-.ump-trace-aborted-badge {
+.ump-trace-basic-badge {
   background: var(--ump-surface-subtle);
   color: var(--ump-text-2);
   border: 1px solid var(--ump-border-0);

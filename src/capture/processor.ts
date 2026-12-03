@@ -62,6 +62,7 @@ export async function processUmpResponse(url: string, requestBody: ArrayBuffer, 
   try {
     const requestURL = new URL(url);
     const isOnesie = requestURL.pathname === '/initplayback';
+    const isProbe = requestURL.searchParams.get('probe') === '1';
     const payloadBuffer = new Uint8Array(requestBody);
 
     let payload: unknown;
@@ -135,6 +136,7 @@ export async function processUmpResponse(url: string, requestBody: ArrayBuffer, 
       segments: Array.from(segmentMap.values()),
       totalMediaSize,
       aborted,
+      isProbe,
       parseError
     });
 

@@ -37,6 +37,7 @@ export interface UmpTrace {
   segments: Segment[];
   totalMediaSize: number;
   aborted: boolean;
+  isProbe: boolean;
   parseError?: string;
 }
 

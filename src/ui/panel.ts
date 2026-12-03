@@ -326,15 +326,14 @@ function renderTraceItem(trace: UmpTrace, selectedId: string | null): HTMLElemen
   const pathEl = el('span', {}, ['ump-trace-path', trace.pathname.split('/')[1]], [renderText(trace.pathname)]);
   row1.appendChild(pathEl);
 
-  if (trace.parseError) {
-    const badge = el('span', {}, ['ump-trace-error-badge'], [renderText('ERR')]);
-    row1.appendChild(badge);
-  }
+  if (trace.parseError)
+    row1.appendChild(el('span', {}, ['ump-trace-error-badge'], [renderText('ERR')]));
 
-  if (trace.aborted) {
-    const badge = el('span', {}, ['ump-trace-aborted-badge'], [renderText('ABORTED')]);
-    row1.appendChild(badge);
-  }
+  if (trace.aborted)
+    row1.appendChild(el('span', {}, ['ump-trace-basic-badge'], [renderText('ABORTED')]));
+
+  if (trace.isProbe)
+    row1.appendChild(el('span', {}, ['ump-trace-basic-badge'], [renderText('PROBE')]));
 
   item.appendChild(row1);
 
