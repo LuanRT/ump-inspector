@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/LuanRT/ump-inspector/compare/ump-inspector-v2.3.0...ump-inspector-v2.4.0) (2026-12-07)
+
+
+### Features
+
+* Detect SABR probe requests ([7ec78c0](https://github.com/LuanRT/ump-inspector/commit/7ec78c0a32dfcca1dab415b1bcde87ce40184b25))
+
 ## [2.3.0](https://github.com/LuanRT/ump-inspector/compare/ump-inspector-v2.2.0...ump-inspector-v2.3.0) (2026-11-30)
 
 
